@@ -1,1 +1,162 @@
 
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CHATGPT X GAMERZ AZHAR</title>
+<style>
+body{background:#090909;color:white;font-family:Arial;text-align:center;margin:0}
+header{background:#17120a;padding:20px;border-bottom:2px solid gold}
+h1{color:gold;font-size:25px}
+.box{background:#1c1c1c;border:1px solid gold;border-radius:12px;padding:15px;margin:12px}
+button{background:#493515;color:white;border:1px solid gold;padding:12px;border-radius:9px;margin:5px;font-weight:bold}
+button:disabled{opacity:.5}
+input{padding:10px;border-radius:8px;width:55%}
+.egg{font-size:35px}
+#players{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.player{background:#292929;padding:10px;border-radius:8px}
+</style>
+</head>
+<body>
+<header>
+<h1>👑 CHATGPT X GAMERZ AZHAR</h1>
+<p>🥚 STEAL AN EGG WORLD</p>
+</header>
+
+<div class="box">
+<h2>💎 YOUR PROFILE</h2>
+<p id="status">Connecting...</p>
+<input id="name" placeholder="Your name" maxlength="16">
+<button onclick="rename()">Set Name</button>
+<div id="stats">Waiting for server...</div>
+</div>
+
+<div class="box">
+<h2>👥 MULTIPLAYER (7 PLAYERS)</h2>
+<div id="players"></div>
+</div>
+
+<div class="box">
+<h2>🥚 EGG SHOP</h2>
+<button onclick="buy('common')">🥚 Common - 100</button>
+<button onclick="buy('golden')">🌟 Golden - 500</button>
+<button onclick="buy('crystal')">💎 Crystal - 1000</button>
+<button onclick="buy('lava')">🔥 Lava - 2500</button>
+</div>
+
+<div class="box">
+<h2>🥷 STEAL AN EGG</h2>
+<div id="targets">Waiting for players...</div>
+</div>
+
+<div class="box">
+<h2>🐣 YOUR PETS & EGGS</h2>
+<div id="collection">Waiting...</div>
+<button onclick="hatch()">🐣 HATCH EGG</button>
+</div>
+
+<div class="box">
+<h2>🛡️ BASE PROTECTION</h2>
+<button onclick="lockBase()">LOCK BASE FOR 10 SECONDS</button>
+</div>
+
+<div class="box">
+<h2>📜 ACTIVITY</h2>
+<p id="log">Welcome to Egg World!</p>
+</div>
+
+<script>
+let ws,myId=null,lastState=null;
+
+function connect(){
+ const protocol=location.protocol==="https:"?"wss":"ws";
+ ws=new WebSocket(protocol+"://"+location.host);
+
+ ws.onopen=()=>{
+  document.getElementById("status").textContent="🟢 Connected";
+ };
+
+ ws.onclose=()=>{
+  document.getElementById("status").textContent="🔴 Disconnected. Reconnecting...";
+  setTimeout(connect,2000);
+ };
+
+ ws.onmessage=(event)=>{
+  const data=JSON.parse(event.data);
+
+  if(data.type==="welcome"){
+   try{myId=JSON.parse(data.message).id}catch(e){}
+  }
+
+  if(data.type==="state"){
+   lastState=data;
+   render();
+  }
+
+  if(data.type==="notice"||data.type==="error"){
+   document.getElementById("log").textContent=data.message;
+  }
+ };
+}
+
+function act(action,extra={}){
+ if(ws&&ws.readyState===1){
+  ws.send(JSON.stringify({action,...extra}));
+ }else{
+  document.getElementById("log").textContent="Server not connected!";
+ }
+}
+
+function rename(){
+ act("rename",{name:document.getElementById("name").value});
+}
+
+function buy(id){act("buyEgg",{eggId:id});}
+function hatch(){act("hatch");}
+function lockBase(){act("lockBase");}
+function steal(id){act("steal",{targetId:id});}
+
+function esc(value){
+ return String(value).replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",
+ '"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
+function render(){
+ if(!lastState)return;
+
+ const players=lastState.players;
+ const me=players.find(p=>p.id===myId);
+
+ if(me){
+  document.getElementById("stats").innerHTML=
+   "💰 Coins: "+me.coins+
+   "<br>🥚 Eggs: "+me.eggs.length+
+   "<br>🐾 Pets: "+me.pets.length;
+  document.getElementById("collection").innerHTML=
+   "🥚 "+me.eggs.join(", ")+"<br>🐾 "+me.pets.map(esc).join(", ");
+ }
+
+ document.getElementById("players").innerHTML=
+ players.map(p=>`
+ <div class="player">
+ <b>${esc(p.name)}</b><br>
+ 💰 ${p.coins}<br>
+ 🥚 ${p.eggs.length}<br>
+ 🐾 ${p.pets.length}
+ </div>`).join("");
+
+ document.getElementById("targets").innerHTML=
+ players.filter(p=>p.id!==myId).map(p=>`
+ <button onclick="steal('${p.id}')">
+ 🥷 Steal from ${esc(p.name)}
+ (${p.eggs.length} eggs)
+ </button>`).join("")||"Waiting for other players...";
+}
+
+connect();
+</script>
+</body>
+</html>
+
